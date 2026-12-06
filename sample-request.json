@@ -1,0 +1,8 @@
+{
+  "leads": [
+    { "name": "Mona Ali", "email": "mona@example.com", "phone": "+201001112233", "goal": "Strength training" },
+    { "name": "Omar Samir", "email": "omar@example.com", "phone": "+201009998877", "goal": "Weight loss" },
+    { "name": "Mona Duplicate", "email": "MONA@example.com", "phone": "+201001112233", "goal": "Trial session" },
+    { "name": "", "email": "bad-email", "phone": "", "goal": "Needs correction" }
+  ]
+}

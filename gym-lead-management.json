@@ -1,0 +1,60 @@
+{
+  "name": "Gym Lead Management — Local Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gym-leads",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "d46cfb29-ff31-4fa1-8db2-bd81c93f0001",
+      "name": "Webhook — Gym Enquiries",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "a746bfff-6f5c-467e-9046-a456e9070001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $input.first()?.json ?? {};\nconst payload = incoming.body ?? incoming;\nconst rawLeads = Array.isArray(payload.leads) ? payload.leads : [payload];\nconst seen = new Set();\nconst accepted = [];\nconst rejected = [];\n\nfor (const raw of rawLeads) {\n  const lead = {\n    name: String(raw.name ?? '').trim(),\n    email: String(raw.email ?? '').trim().toLowerCase(),\n    phone: String(raw.phone ?? '').trim(),\n    goal: String(raw.goal ?? '').trim(),\n  };\n  const errors = [];\n  if (!lead.name) errors.push('Name is required');\n  if (!lead.email) errors.push('Email is required');\n  else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(lead.email)) errors.push('Email format is invalid');\n  if (!lead.phone) errors.push('Phone is required');\n\n  if (errors.length) {\n    rejected.push({ ...lead, status: 'invalid', errors });\n  } else if (seen.has(lead.email)) {\n    rejected.push({ ...lead, status: 'duplicate', errors: ['Email is repeated in this submission'] });\n  } else {\n    seen.add(lead.email);\n    accepted.push({ ...lead, status: 'accepted' });\n  }\n}\n\nreturn [{ json: { accepted, rejected, summary: { received: rawLeads.length, accepted: accepted.length, rejected: rejected.length } } }];"
+      },
+      "id": "d46cfb29-ff31-4fa1-8db2-bd81c93f0002",
+      "name": "Validate and Deduplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "d46cfb29-ff31-4fa1-8db2-bd81c93f0003",
+      "name": "Return Lead Results",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Webhook — Gym Enquiries": {
+      "main": [[{ "node": "Validate and Deduplicate", "type": "main", "index": 0 }]]
+    },
+    "Validate and Deduplicate": {
+      "main": [[{ "node": "Return Lead Results", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bdc6316e-891d-44b9-8eb2-1f909f830001",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
